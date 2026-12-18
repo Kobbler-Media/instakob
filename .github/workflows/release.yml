@@ -1,0 +1,80 @@
+name: Release image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE: ghcr.io/kobbler-media/instakob
+
+# Each arch builds natively and pushes :sha-<short>-<arch>; `manifest` joins them under
+# :latest and :sha-<short>, which is what install.sh runs. A v* tag builds nothing:
+# `release` points the version tags at the image main already built for that commit.
+jobs:
+  image:
+    name: build ${{ matrix.arch }}
+    if: github.ref_type != 'tag'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-latest }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: instakob
+      - uses: actions/checkout@v7
+        with:
+          repository: Kobbler-Media/koblibs
+          path: koblibs
+      - name: docker login
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: build + push :sha-<short>-${{ matrix.arch }}
+        working-directory: instakob
+        run: |
+          tag="sha-${GITHUB_SHA::7}-${{ matrix.arch }}"
+          make image IMAGE=$IMAGE TAG=$tag KOBLIBS_DIR=../koblibs
+          docker push "$IMAGE:$tag"
+
+  manifest:
+    name: multi-arch :latest
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - name: docker login
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: join the arch images
+        run: |
+          sha="sha-${GITHUB_SHA::7}"
+          docker buildx imagetools create -t "$IMAGE:latest" -t "$IMAGE:$sha" \
+            "$IMAGE:$sha-amd64" "$IMAGE:$sha-arm64"
+
+  release:
+    name: release ${{ github.ref_name }}
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: docker login
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: tag the image built from this commit
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          docker buildx imagetools create -t "$IMAGE:$version" -t "$IMAGE:${version%.*}" \
+            "$IMAGE:sha-${GITHUB_SHA::7}" \
+            || { echo "::error::no image for ${GITHUB_SHA::7}; tag a commit main has built"; exit 1; }
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

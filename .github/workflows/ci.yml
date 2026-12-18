@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+# web/package.json takes @koblibs/ui as "file:../../koblibs", so koblibs is checked out
+# beside this repo.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: instakob
+      - uses: actions/checkout@v7
+        with:
+          repository: Kobbler-Media/koblibs
+          path: koblibs
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: instakob/server -> target
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: npm install
+        working-directory: instakob/web
+        run: npm install --no-audit --no-fund
+      # The server tests include a real `docker compose config` over a rendered install.
+      - name: make check test web
+        working-directory: instakob
+        run: make check test web

@@ -1,0 +1,7 @@
+**/node_modules
+web/build
+web/.svelte-kit
+server/target
+docs
+.github
+!install.sh
