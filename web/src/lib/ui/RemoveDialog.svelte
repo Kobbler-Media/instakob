@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Modal, errorText } from '@koblibs/ui';
+	import { Modal } from '@koblibs/ui';
 	import { uninstall } from '../uninstall.svelte';
 
 	let { onClose }: { onClose: () => void } = $props();
@@ -14,7 +14,7 @@
 		try {
 			await uninstall(deleteData);
 		} catch (e) {
-			error = errorText(e, "Couldn't remove Kobbler.");
+			error = e instanceof Error ? e.message : "Couldn't remove Kobbler.";
 			busy = false;
 		}
 	}
