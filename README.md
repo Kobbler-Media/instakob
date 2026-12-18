@@ -1,7 +1,8 @@
 # instakob
 
-The Kobbler installer. One command, then a setup page in your browser, and you have a working
-Kobbler (plus Kobload if you want it) on your own computer.
+The Kobbler installer. One command, then a setup page in your browser, and you have Kobbler and
+Kobload working on your own computer: your library plus finding and downloading new things.
+If you only want to serve media you already have, it can set up Kobbler on its own.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Kobbler-Media/instakob/main/install.sh | sh

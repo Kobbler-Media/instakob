@@ -21,7 +21,7 @@
 		<ChoiceCard
 			selected={a.setup === 'media-only'}
 			title="Just serve my own files"
-			detail="Kobbler only. You add files yourself; asking for new films or shows stays switched off. You can add Kobload later by running this again."
+			detail="Kobbler only. You add files yourself, and asking for new films or shows stays switched off. File names are matched by Kobbler's simpler built-in parser. You can add Kobload later by running this again."
 			onselect={() => (a.setup = 'media-only')}
 		/>
 	</div>
