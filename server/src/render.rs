@@ -6,9 +6,9 @@ use crate::state::{HwAccel, InstallState};
 pub const PROJECT: &str = "instakob";
 pub const DIR_LABEL: &str = "dev.kobbler.instakob.dir";
 
-const NATS_IMAGE: &str = "nats:2.15.2-alpine";
-const MEILI_IMAGE: &str = "getmeili/meilisearch:v1.56.1";
-const POSTGRES_IMAGE: &str = "postgres:18.6";
+const NATS_IMAGE: &str = "nats:2.15.4-alpine";
+const MEILI_IMAGE: &str = "getmeili/meilisearch:v1.60.2";
+const POSTGRES_IMAGE: &str = "postgres:18.7";
 
 /// Renders the one compose project for this box. Host paths are written out absolute because
 /// the host's Docker daemon resolves them, not the installer container. Secrets stay as
