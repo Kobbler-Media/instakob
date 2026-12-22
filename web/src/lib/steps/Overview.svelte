@@ -47,13 +47,13 @@
 	<h1>Your Kobbler</h1>
 	{#if error}<p class="err" role="alert">{error}</p>{/if}
 	{#if overview?.state}
-		<div class="health" class:bad={unhealthy.length || missing}>
+		<div class={['health', { bad: unhealthy.length || missing }]}>
 			<strong>
 				{stopped ? 'Kobbler is stopped' : unhealthy.length || missing ? 'Something needs attention' : 'Everything is running'}
 			</strong>
 			{#if !stopped}<div class="services">
 				{#each overview.services as s (s.Service)}
-					{@const t = serviceTone(s)}
+					{const t = $derived(serviceTone(s))}
 					<div class="svc"><span>{serviceName(s)}</span><StatusPill label={t.label} tone={t.tone} /></div>
 				{/each}
 			</div>{/if}

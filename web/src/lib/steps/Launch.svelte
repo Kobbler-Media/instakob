@@ -76,7 +76,7 @@
 
 	<ol class="phases">
 		{#each PHASES as p, i (p.id)}
-			{@const state = failed && i === current ? 'bad' : i < current ? 'done' : i === current ? 'now' : 'todo'}
+			{const state = $derived(failed && i === current ? 'bad' : i < current ? 'done' : i === current ? 'now' : 'todo')}
 			<li class={state}>
 				<span class="mark" aria-hidden="true"></span>
 				<span>{p.label}</span>
@@ -90,7 +90,7 @@
 	{#if services.length}
 		<div class="services">
 			{#each services as s (s.Service)}
-				{@const t = serviceTone(s)}
+				{const t = $derived(serviceTone(s))}
 				<div class="svc"><span>{serviceName(s)}</span><StatusPill label={t.label} tone={t.tone} /></div>
 			{/each}
 		</div>

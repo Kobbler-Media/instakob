@@ -43,7 +43,7 @@
 		{/if}
 	</header>
 
-	<div class="layout" class:with-rail={inSteps}>
+	<div class={['layout', { 'with-rail': inSteps }]}>
 		{#if inSteps}
 			<nav class="rail" aria-label="Setup steps">
 				<p class="count muted">Step {stepIndex + 1} of {STEPS.length}</p>
@@ -52,8 +52,7 @@
 						<li>
 							<button
 								type="button"
-								class:current={i === stepIndex}
-								class:visited={i < stepIndex || i <= wizard.reached}
+								class={{ current: i === stepIndex, visited: i < stepIndex || i <= wizard.reached }}
 								disabled={i > wizard.reached}
 								aria-current={i === stepIndex ? 'step' : undefined}
 								onclick={() => wizard.go(s.id)}

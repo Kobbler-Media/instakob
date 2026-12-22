@@ -18,7 +18,7 @@
 	} = $props();
 </script>
 
-<button class="choice" class:selected type="button" role="radio" aria-checked={selected} {disabled} onclick={onselect}>
+<button class={['choice', { selected }]} type="button" role="radio" aria-checked={selected} {disabled} onclick={onselect}>
 	<span class="mark" aria-hidden="true"></span>
 	<span class="text">
 		<strong>{title}</strong>
