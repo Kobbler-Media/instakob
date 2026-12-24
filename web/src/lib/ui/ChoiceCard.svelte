@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Check from '@lucide/svelte/icons/check';
 
 	let {
 		selected,
 		title,
 		detail,
 		disabled = false,
+		multiple = false,
 		onselect,
 		children
 	}: {
@@ -13,13 +15,22 @@
 		title: string;
 		detail?: string;
 		disabled?: boolean;
+		/** One of several that can be picked together. */
+		multiple?: boolean;
 		onselect: () => void;
 		children?: Snippet;
 	} = $props();
 </script>
 
-<button class={['choice', { selected }]} type="button" role="radio" aria-checked={selected} {disabled} onclick={onselect}>
-	<span class="mark" aria-hidden="true"></span>
+<button
+	class={['choice', { selected, multiple }]}
+	type="button"
+	role={multiple ? 'checkbox' : 'radio'}
+	aria-checked={selected}
+	{disabled}
+	onclick={onselect}
+>
+	<span class="mark" aria-hidden="true">{#if multiple && selected}<Check size={14} strokeWidth={3} />{/if}</span>
 	<span class="text">
 		<strong>{title}</strong>
 		{#if detail}<span class="detail">{detail}</span>{/if}
@@ -65,6 +76,15 @@
 	.selected .mark {
 		border-color: var(--action);
 		background: radial-gradient(circle, var(--action) 0 5px, transparent 6px);
+	}
+	.multiple .mark {
+		display: grid;
+		place-items: center;
+		border-radius: 6px;
+		color: var(--on-action);
+	}
+	.multiple.selected .mark {
+		background: var(--action);
 	}
 	.text {
 		display: flex;

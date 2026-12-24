@@ -22,6 +22,7 @@ impl Setup {
 pub enum MediaKind {
     Movies,
     Tv,
+    Sports,
     Books,
     Audiobooks,
 }
@@ -31,9 +32,51 @@ impl MediaKind {
         match self {
             MediaKind::Movies => "movies",
             MediaKind::Tv => "tv",
+            MediaKind::Sports => "sports",
             MediaKind::Books => "books",
             MediaKind::Audiobooks => "audiobooks",
         }
+    }
+}
+
+/// The parts of Kobbler that can be switched off, by the ids its `disabled_sections` takes.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Section {
+    Movies,
+    Tv,
+    Sports,
+    Livetv,
+    Iptv,
+    Audiobooks,
+    Books,
+}
+
+impl Section {
+    const ALL: [Section; 7] = [
+        Section::Movies,
+        Section::Tv,
+        Section::Sports,
+        Section::Livetv,
+        Section::Iptv,
+        Section::Audiobooks,
+        Section::Books,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Section::Movies => "movies",
+            Section::Tv => "tv",
+            Section::Sports => "sports",
+            Section::Livetv => "livetv",
+            Section::Iptv => "iptv",
+            Section::Audiobooks => "audiobooks",
+            Section::Books => "books",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<Section> {
+        Self::ALL.into_iter().find(|s| s.id() == id)
     }
 }
 

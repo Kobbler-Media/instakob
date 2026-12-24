@@ -18,6 +18,7 @@ code on 2026-12-18 or still needs **confirming**.
 | K8 | Watchlist bulk-add for the step-7 picks (or confirm the existing watchlist API takes a TMDB id without a library item) | Seeds For You rows on an empty library | Confirm |
 | K10 | Local-path import from kobload when both share a filesystem (hardlink, fall back to copy) | Today kobload pushes each finished file to `POST /api/v1/admin/ingest/kobload`, so the library always gets a full copy. A torrent that keeps seeding doubles its disk use until kobload removes it, and the usual "one `/data` mount for downloads and media" layout can't help. Only matters all-in-one | Idea, not scheduled |
 | K11 | web-v2 adapts when Kobload isn't set up or can't be reached: hide or disable want/request buttons and downloads views, and say why | A Kobbler-only install, or one whose Kobload is down, otherwise shows actions that can't work | Not yet confirmed what web-v2 does today |
+| K12 | `disabled_sections` in `kobbler.toml`: sections off for everyone, read at startup | The "What do you want to use?" step writes it | **Done** (`crates/core/src/sections.rs`). Needs a release before the published image has it; an older image ignores the key and shows everything |
 | K9 | `setup_completed` flag + web-v2 empty-state that says "Run the installer to finish setup" when key pieces are missing (no TMDB key, no roots) | Covers DIY installs that skipped steps | New |
 
 ## kobload

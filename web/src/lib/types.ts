@@ -1,5 +1,7 @@
 export type Setup = 'all-in-one' | 'media-only';
-export type MediaKind = 'movies' | 'tv' | 'books' | 'audiobooks';
+export type MediaKind = 'movies' | 'tv' | 'sports' | 'books' | 'audiobooks';
+/** The ids Kobbler's `disabled_sections` setting takes. */
+export type Section = MediaKind | 'livetv' | 'iptv';
 export type HwAccel = 'none' | 'dri' | 'nvidia';
 
 export interface Folder {
@@ -35,6 +37,8 @@ export interface Session {
 	version: string;
 	state: InstallState | null;
 	defaults: InstallState;
+	/** From Kobbler's own settings; null while they have never said. */
+	disabled_sections: Section[] | null;
 }
 
 export interface HostReport {

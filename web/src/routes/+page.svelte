@@ -6,6 +6,7 @@
 	import Welcome from '../lib/steps/Welcome.svelte';
 	import SetupType from '../lib/steps/SetupType.svelte';
 	import Account from '../lib/steps/Account.svelte';
+	import Sections from '../lib/steps/Sections.svelte';
 	import Folders from '../lib/steps/Folders.svelte';
 	import Extras from '../lib/steps/Extras.svelte';
 	import Review from '../lib/steps/Review.svelte';
@@ -77,6 +78,8 @@
 				<SetupType />
 			{:else if wizard.view === 'account'}
 				<Account />
+			{:else if wizard.view === 'sections'}
+				<Sections />
 			{:else if wizard.view === 'folders'}
 				<Folders />
 			{:else if wizard.view === 'extras'}

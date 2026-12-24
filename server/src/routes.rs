@@ -15,8 +15,9 @@ use serde_json::json;
 use crate::App;
 use crate::docker::{self, Compose, ServiceStatus};
 use crate::host::{self, HostReport};
-use crate::launch;
-use crate::state::{self, InstallState, Ports};
+use crate::kobbler_config;
+use crate::launch::{self, Once};
+use crate::state::{self, InstallState, Ports, Section};
 use crate::uninstall;
 
 pub fn api(app: Arc<App>) -> Router {
@@ -67,6 +68,8 @@ struct Session {
     version: &'static str,
     state: Option<InstallState>,
     defaults: InstallState,
+    /// Read from Kobbler's config every time, since its Settings page may have changed it.
+    disabled_sections: Option<Vec<Section>>,
 }
 
 async fn session(State(app): State<Arc<App>>) -> Response {
@@ -79,6 +82,10 @@ async fn session(State(app): State<Arc<App>>) -> Response {
                 app.host_ip_hint.clone().unwrap_or_default(),
                 app.timezone.clone(),
             ),
+            disabled_sections: kobbler_config::disabled_sections(
+                &app.dir.join("config").join("kobbler.toml"),
+            )
+            .unwrap_or_default(),
         })
         .into_response(),
         Err(e) => internal(e),
@@ -142,6 +149,8 @@ async fn check_folder(Json(q): Json<FolderQuery>) -> Response {
 struct LaunchRequest {
     state: InstallState,
     admin_password: Option<String>,
+    #[serde(default)]
+    disabled_sections: Option<Vec<Section>>,
 }
 
 async fn launch_stack(State(app): State<Arc<App>>, Json(req): Json<LaunchRequest>) -> Response {
@@ -162,7 +171,11 @@ async fn launch_stack(State(app): State<Arc<App>>, Json(req): Json<LaunchRequest
             "Pick a password of at least 8 characters for your account.",
         );
     }
-    if launch::start(app, st, password) {
+    let once = Once {
+        admin_password: password,
+        disabled_sections: req.disabled_sections,
+    };
+    if launch::start(app, st, once) {
         StatusCode::ACCEPTED.into_response()
     } else {
         error(StatusCode::CONFLICT, "Setup is already running.")

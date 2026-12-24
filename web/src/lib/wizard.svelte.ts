@@ -1,10 +1,12 @@
 import { get, post } from './api';
-import type { Folder, HostReport, InstallState, MediaKind, Session } from './types';
+import { foldersToMount, initiallyOff, KINDS, sameSections } from './sections';
+import type { HostReport, InstallState, MediaKind, Section, Session } from './types';
 
 export const STEPS = [
 	{ id: 'welcome', title: 'Check this computer' },
 	{ id: 'setup', title: "What we're setting up" },
 	{ id: 'account', title: 'Your account' },
+	{ id: 'sections', title: "What you'll use" },
 	{ id: 'folders', title: 'Your media' },
 	{ id: 'extras', title: 'Extras' },
 	{ id: 'review', title: 'Ready to go' }
@@ -13,17 +15,12 @@ export const STEPS = [
 export type StepId = (typeof STEPS)[number]['id'];
 export type View = StepId | 'launch' | 'done' | 'overview' | 'removed';
 
-export const KINDS: { kind: MediaKind; label: string; noun: string }[] = [
-	{ kind: 'movies', label: 'Movies', noun: 'movies' },
-	{ kind: 'tv', label: 'TV shows', noun: 'TV shows' },
-	{ kind: 'books', label: 'Books', noun: 'books' },
-	{ kind: 'audiobooks', label: 'Audiobooks', noun: 'audiobooks' }
-];
-
 class Wizard {
 	session = $state<Session | null>(null);
 	host = $state<HostReport | null>(null);
 	answers = $state<InstallState | null>(null);
+	/** The sections switched off for everyone. */
+	off = $state<Section[]>([]);
 	password = $state('');
 	view = $state<View>('welcome');
 	/** Furthest step reached, so the rail only lets people jump back, not skip ahead. */
@@ -45,6 +42,7 @@ class Wizard {
 		if (!this.session.state) {
 			this.answers.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || base.timezone;
 		}
+		this.off = initiallyOff(this.session.disabled_sections, this.installed);
 		if (this.installed) this.reached = STEPS.length - 1;
 		if (!keepView) this.view = this.installed ? 'overview' : 'welcome';
 	}
@@ -75,27 +73,33 @@ class Wizard {
 		if (i > 0) this.go(STEPS[i - 1].id);
 	}
 
+	get kinds() {
+		return KINDS.filter((k) => !this.off.includes(k.kind));
+	}
+
+	toggle(id: Section) {
+		this.off = this.off.includes(id) ? this.off.filter((o) => o !== id) : [...this.off, id];
+	}
+
 	defaultFolder(kind: MediaKind): string {
 		return `${this.dir}/media/${kind}`;
 	}
 
-	/** What gets launched: kinds with no folder of their own get one inside the install dir. */
 	finalAnswers(): InstallState {
 		const a = $state.snapshot(this.answers) as InstallState;
-		const folders: Folder[] = a.folders
-			.map((f) => ({ ...f, host_path: f.host_path.trim() }))
-			.filter((f) => f.host_path);
-		for (const { kind } of KINDS) {
-			if (!folders.some((f) => f.kind === kind)) {
-				folders.push({ kind, host_path: this.defaultFolder(kind), read_only: false });
-			}
-		}
-		return { ...a, folders };
+		return { ...a, folders: foldersToMount(a.folders, this.off, this.installed, (kind) => this.defaultFolder(kind)) };
+	}
+
+	/** Null leaves the setting as it is: Kobbler's Settings page may have the last word. */
+	private get changedSections(): Section[] | null {
+		const saved = this.session?.disabled_sections ?? (this.installed ? [] : null);
+		return saved && sameSections(saved, this.off) ? null : $state.snapshot(this.off);
 	}
 
 	async launch() {
 		await post('/api/launch', {
 			state: this.finalAnswers(),
+			disabled_sections: this.changedSections,
 			admin_password: this.installed ? null : this.password
 		});
 		this.view = 'launch';

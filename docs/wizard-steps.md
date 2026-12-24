@@ -40,9 +40,23 @@ skipped with an explanation.
   env; kobbler needs the equivalent, see app-changes.md).
 - No grepping logs. "Generate one for me" shows the password once with a copy button.
 
+### What do you want to use? (built, between 2 and 3)
+
+Seven cards, any number of them: Movies, TV shows, Sports, Live TV, IPTV, Audiobooks, Books. Movies
+and TV start ticked on a new install. What isn't picked goes to `disabled_sections` in
+`config/kobbler.toml`, which takes it out of Kobbler's menus, Home, search, settings and jobs for
+everyone. Kobbler → Settings → Sections changes it later.
+
+- The choice isn't kept in `instakob.json`. A re-run reads it from `kobbler.toml`, writes it only
+  when it was changed in the wizard, and then restarts the api.
+- The media step asks about, and makes folders for, only what was picked. On a re-run, folders of
+  something switched off stay mounted, so turning it back on finds the library again.
+- Later steps should go by the same answer: no Hardcover or Kobo questions without books, no
+  usenet or indexers for someone who only wants Live TV.
+
 ## 3. Where your media lives
 
-Per library type (Movies, TV, Books, Audiobooks), any of which can be "I don't have any yet":
+Per library type picked (Movies, TV, Sports, Books, Audiobooks), any of which can be "I don't have any yet":
 
 - Host folder path (typed, or browsed under `$HOME`), checked from a throwaway container. The
   check runs as the uid the api container uses, so permission problems surface here rather
@@ -50,7 +64,7 @@ Per library type (Movies, TV, Books, Audiobooks), any of which can be "I don't h
 - Read-only toggle. Default is read-write, because kobload imports and sidecar/artwork writes
   need it; it explains what read-only disables.
 - "Where should new downloads go?" picks the **default root** per type (`media_roots.is_default`).
-  If the user has no folders, the installer creates `<install-dir>/media/{movies,tv,books,audiobooks}`.
+  If the user has no folders, the installer creates `<install-dir>/media/<kind>` for each kind picked.
 
 Writes: one `- <host>:/media/<name>` mount per folder in compose. Media roots are created in
 step 6, once kobbler is up.

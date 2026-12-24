@@ -2,7 +2,7 @@
 	import StepFrame from '../ui/StepFrame.svelte';
 	import FolderRow from './FolderRow.svelte';
 	import { folderChecks } from '../folders.svelte';
-	import { KINDS, wizard } from '../wizard.svelte';
+	import { wizard } from '../wizard.svelte';
 	import type { MediaKind } from '../types';
 
 	const a = $derived(wizard.answers!);
@@ -15,18 +15,18 @@
 		a.folders.splice(i, 1);
 	}
 
-	const filled = $derived(a.folders.filter((f) => f.host_path.trim()));
+	const filled = $derived(a.folders.filter((f) => f.host_path.trim() && !wizard.off.includes(f.kind)));
 	const downloadsOk = $derived(!a.downloads_dir.trim() || folderChecks.ok(a.downloads_dir));
 	const allChecked = $derived(filled.every((f) => folderChecks.ok(f.host_path)) && downloadsOk);
 </script>
 
 <StepFrame
 	title="Where does your media live?"
-	lead="Point Kobbler at the folders on this computer that hold your films, shows and books. Don't have some yet? Leave them empty and Kobbler makes a folder for them."
+	lead="Point Kobbler at the folders on this computer that hold it. Don't have some yet? Leave them empty and Kobbler makes a folder for them."
 	canNext={allChecked}
 	onNext={() => wizard.next()}
 >
-	{#each KINDS as { kind, label, noun } (kind)}
+	{#each wizard.kinds as { kind, label, noun } (kind)}
 		<div class="kind">
 			<h2>{label}</h2>
 			{#each a.folders as folder, i (i)}
@@ -42,6 +42,10 @@
 			</button>
 		</div>
 	{/each}
+
+	{#if !wizard.kinds.length}
+		<p class="muted">Live TV and IPTV don't need any folders. Add your tuner or provider in Kobbler's settings once it's running.</p>
+	{/if}
 
 	{#if a.setup === 'all-in-one'}
 		<div class="kind">

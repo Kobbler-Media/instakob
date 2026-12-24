@@ -11,7 +11,7 @@ use crate::docker::{Compose, ServiceStatus};
 use crate::envfile::EnvFile;
 use crate::kobbler_config;
 use crate::render;
-use crate::state::{self, InstallState};
+use crate::state::{self, InstallState, Section};
 
 #[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
@@ -111,14 +111,22 @@ impl Launcher {
 
 const READY_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
+/// Answers that go straight to their own files and are never kept in `instakob.json`.
+#[derive(Default)]
+pub struct Once {
+    pub admin_password: Option<String>,
+    /// The sections to switch off for everyone; `None` leaves Kobbler's setting alone.
+    pub disabled_sections: Option<Vec<Section>>,
+}
+
 /// Starts a launch in the background; false when one is already going.
-pub fn start(app: Arc<App>, state: InstallState, admin_password: Option<String>) -> bool {
+pub fn start(app: Arc<App>, state: InstallState, once: Once) -> bool {
     if !app.launcher.begin() {
         return false;
     }
     tokio::spawn(async move {
         let launcher = &app.launcher;
-        match run(&app, state, admin_password).await {
+        match run(&app, state, once).await {
             Ok(()) => launcher.emit(LaunchEvent::Done),
             Err(Failure { message, logs }) => launcher.emit(LaunchEvent::Failed { message, logs }),
         }
@@ -140,11 +148,7 @@ impl From<anyhow::Error> for Failure {
     }
 }
 
-async fn run(
-    app: &App,
-    mut st: InstallState,
-    admin_password: Option<String>,
-) -> Result<(), Failure> {
+async fn run(app: &App, mut st: InstallState, once: Once) -> Result<(), Failure> {
     let l = &app.launcher;
     let dir = app.dir.as_path();
     let compose = Compose::new(dir);
@@ -152,7 +156,7 @@ async fn run(
     l.emit(LaunchEvent::Phase {
         phase: Phase::Prepare,
     });
-    let address_changed = write_files(app, &st, admin_password.as_deref())?;
+    let config_changed = write_files(app, &st, &once)?;
     l.emit(LaunchEvent::Line {
         text: format!(
             "Wrote compose.yml, .env and instakob.json in {}",
@@ -178,7 +182,7 @@ async fn run(
 
     // Kobbler reads kobbler.toml at startup, and `up` leaves a container alone when only a
     // mounted file changed.
-    if address_changed && st.launched {
+    if config_changed && st.launched {
         compose
             .stream(&["restart", "api"], |text| {
                 l.emit(LaunchEvent::Line { text })
@@ -203,8 +207,8 @@ async fn run(
     Ok(())
 }
 
-/// Returns whether Kobbler's address changed in its config.
-fn write_files(app: &App, st: &InstallState, admin_password: Option<&str>) -> anyhow::Result<bool> {
+/// Returns whether Kobbler's own config changed.
+fn write_files(app: &App, st: &InstallState, once: &Once) -> anyhow::Result<bool> {
     let dir = app.dir.as_path();
     let mut created = vec![dir.join("config")];
     if st.setup.runs_kobload() {
@@ -228,7 +232,7 @@ fn write_files(app: &App, st: &InstallState, admin_password: Option<&str>) -> an
     env.ensure_secrets();
     env.set("ADMIN_EMAIL", st.admin.email.trim());
     env.set("TZ", st.timezone.trim());
-    match admin_password {
+    match once.admin_password.as_deref() {
         Some(p) if !st.launched => env.set("ADMIN_PASSWORD", p),
         _ => env.remove("ADMIN_PASSWORD"),
     }
@@ -244,7 +248,11 @@ fn write_files(app: &App, st: &InstallState, admin_password: Option<&str>) -> an
     app.give_to_owner(&env_path);
 
     let kobbler_toml = dir.join("config").join("kobbler.toml");
-    let address_changed = kobbler_config::set_public_url(&kobbler_toml, &st.kobbler_url())?;
+    let config_changed = kobbler_config::apply(
+        &kobbler_toml,
+        &st.kobbler_url(),
+        once.disabled_sections.as_deref(),
+    )?;
     app.give_to_owner(&kobbler_toml);
 
     let compose_path = dir.join("compose.yml");
@@ -252,7 +260,7 @@ fn write_files(app: &App, st: &InstallState, admin_password: Option<&str>) -> an
     app.give_to_owner(&compose_path);
     state::save(dir, st)?;
     app.give_to_owner(&dir.join(state::STATE_FILE));
-    Ok(address_changed)
+    Ok(config_changed)
 }
 
 async fn wait_ready(app: &App, compose: &Compose) -> Result<(), Failure> {

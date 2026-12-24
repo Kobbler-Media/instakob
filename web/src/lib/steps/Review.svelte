@@ -1,10 +1,12 @@
 <script lang="ts">
 	import StepFrame from '../ui/StepFrame.svelte';
 	import { toasts } from '@koblibs/ui';
-	import { KINDS, wizard } from '../wizard.svelte';
+	import { SECTIONS } from '../sections';
+	import { wizard } from '../wizard.svelte';
 	import { kobblerUrl } from '../address';
 
 	const a = $derived(wizard.finalAnswers());
+	const using = $derived(SECTIONS.filter((s) => !wizard.off.includes(s.id)).map((s) => s.label));
 	let busy = $state(false);
 
 	async function go() {
@@ -35,8 +37,10 @@
 		<dd>{a.setup === 'all-in-one' ? 'Kobbler and Kobload' : 'Kobbler only'}</dd>
 		<dt>Signing in as</dt>
 		<dd>{a.admin.email}</dd>
-		{#each KINDS as { kind, label } (kind)}
-			<dt>{label}</dt>
+		<dt>Using it for</dt>
+		<dd>{using.join(', ')}</dd>
+		{#each wizard.kinds as { kind, label } (kind)}
+			<dt>{label} folder</dt>
 			<dd>
 				{#each a.folders.filter((f) => f.kind === kind) as f (f.host_path)}
 					<code>{f.host_path}</code>{f.read_only ? ' (read-only)' : ''}<br />
