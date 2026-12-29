@@ -89,8 +89,8 @@ the repo READMEs then point "Quickstart" at instakob is a decision for later (se
 
 ## Frontend
 
-SvelteKit static build that reuses web-v2's design tokens, type scale and shell components.
-Promote what's needed out of `kobbler/web-v2/src/lib/ui` + `styles` into `@koblibs/ui`
+SvelteKit static build that reuses kobbler web's design tokens, type scale and shell components.
+Promote what's needed out of `kobbler/web/src/lib/ui` + `styles` into `@koblibs/ui`
 rather than copying, so the wizard looks like kobbler without a second fork of the styles. Live
 progress over SSE from the installer (it already streams `docker compose pull` output and job
 progress).
