@@ -79,8 +79,8 @@ pub fn api_env(state: &InstallState) -> String {
 pub fn services(state: &InstallState, dir: &Path, owner: (u32, u32)) -> String {
     let mut y = String::new();
     if state.extras().browser_checks {
-        // Checks change often, so this follows Byparr's newest. Its own health check opens a web
-        // page in a browser every time.
+        // Checks change often, so Byparr is updated every night. The scope keeps the updater off
+        // every other container. Byparr's own health check opens a web page every time.
         y.push_str(
             r#"
   byparr:
@@ -89,7 +89,9 @@ pub fn services(state: &InstallState, dir: &Path, owner: (u32, u32)) -> String {
     shm_size: 1g
     mem_limit: 3g
     networks: [kobload]
-    labels: *labels
+    labels:
+      <<: *labels
+      com.centurylinklabs.watchtower.scope: instakob-byparr
     logging: *logging
     healthcheck:
       test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8191/docs"]
@@ -97,6 +99,21 @@ pub fn services(state: &InstallState, dir: &Path, owner: (u32, u32)) -> String {
       timeout: 10s
       retries: 6
       start_period: 60s
+
+  byparr-updater:
+    image: ghcr.io/nicholas-fedor/watchtower:latest
+    restart: unless-stopped
+    environment:
+      WATCHTOWER_SCOPE: instakob-byparr
+      WATCHTOWER_SCHEDULE: "0 0 4 * * *"
+      WATCHTOWER_CLEANUP: "true"
+      TZ: ${TZ}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    labels:
+      <<: *labels
+      com.centurylinklabs.watchtower.scope: instakob-byparr
+    logging: *logging
 "#,
         );
     }
@@ -174,6 +191,11 @@ mod tests {
         };
         for (extras, service, setting) in [
             (pick(|e| e.browser_checks = true), "byparr", "SOLVER_URL"),
+            (
+                pick(|e| e.browser_checks = true),
+                "byparr-updater",
+                "WATCHTOWER_SCOPE",
+            ),
             (
                 pick(|e| e.usenet = true),
                 "kobload-usenet",

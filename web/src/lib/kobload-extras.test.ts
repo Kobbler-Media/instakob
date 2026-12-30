@@ -4,7 +4,7 @@ import { expectedServices, pickedExtras } from './kobload-extras';
 const extras = { browser_checks: true, usenet: false, torrents: true };
 
 it.each([
-	['all-in-one', ['browser_checks', 'torrents'], 10],
+	['all-in-one', ['browser_checks', 'torrents'], 11],
 	['media-only', [], 5]
 ] as const)('%s runs what was picked', (setup, ids, services) => {
 	const state = { setup, kobload_extras: extras };

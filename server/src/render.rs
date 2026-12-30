@@ -346,10 +346,11 @@ mod tests {
             "kobload-api",
             "kobload-web",
             "byparr",
+            "byparr-updater",
             "kobload-usenet",
             "kobload-torrent",
         ];
-        assert_eq!(y.matches("labels: *labels").count(), services.len());
+        assert_eq!(y.matches(": *labels").count(), services.len());
     }
 
     /// Runs the real \`docker compose config\` over a rendered install, so YAML or .env quoting

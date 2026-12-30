@@ -12,7 +12,8 @@ const NAMES: Record<string, string> = {
 	'kobload-web': 'Kobload website',
 	'kobload-usenet': 'Usenet',
 	'kobload-torrent': 'Torrents',
-	byparr: 'Browser checks'
+	byparr: 'Browser checks',
+	'byparr-updater': 'Browser check updates'
 };
 
 export function serviceName(s: ServiceStatus): string {
