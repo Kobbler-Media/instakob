@@ -80,7 +80,12 @@ Shown as cards, each with "what you get" and "what happens without it":
 | **Hardware video transcoding** | `/dev/dri` device or NVIDIA reservation on the api | Software transcoding: fine for direct play, CPU-heavy for 4K → phone |
 | **Smart features (GPU)**: skip intro/credits, transcripts, generated subtitles, read-aloud, semantic search | `compose.gpu.yml` services, chosen individually: `embed-vision` (skip detect + search), `embed-text`, `stt-parakeet-cpp`, `tts-breeze` | No Skip Intro/Credits buttons, no audiobook transcripts or generated subtitles, no text-to-speech, keyword-only search. Everything else works |
 | **Download client** (all-in-one / kobload role) | A bundled Transmission container sharing the downloads folder with kobload | Bring your own (step 9) or use debrid/usenet only |
-| **Usenet engine** | `usenet` profile + its keys | Usenet needs SABnzbd, or isn't used |
+| **Usenet without SABnzbd** (built, with Kobload) | `kobload-usenet` + its keys | Usenet needs SABnzbd, or isn't used |
+| **Torrents without a debrid service** (built, with Kobload) | `kobload-torrent` + its keys. The VPN is added in Kobload afterwards | Torrents need Transmission or a debrid service |
+| **Get past browser checks** (built, with Kobload) | `byparr`, and `SOLVER_URL` on kobload's api | Sites behind a Cloudflare check, such as 1337x, can't be searched |
+
+The engines publish no ports: Kobbler fetches streams over the compose network. They run as the
+owner of the install folder and keep their state in `<dir>/engines`.
 
 **Address** (built): how people open Kobbler. The default is this computer's LAN address
 (`http://<ip>:<web port>`). "My own web address" takes an `http(s)://` URL the user already

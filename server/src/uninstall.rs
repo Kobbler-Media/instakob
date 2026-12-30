@@ -28,7 +28,13 @@ fn is_ours(name: &str) -> bool {
     env_backup
         || matches!(
             name,
-            "compose.yml" | ".env" | "config" | "instakob" | "instakob.json" | "instakob.json.tmp"
+            "compose.yml"
+                | ".env"
+                | "config"
+                | "engines"
+                | "instakob"
+                | "instakob.json"
+                | "instakob.json.tmp"
         )
 }
 
@@ -47,6 +53,7 @@ mod tests {
             "instakob.json",
             "instakob",
             "config/kobbler.toml",
+            "engines/usenet/servers.json",
             "media/movies/a.mkv",
             "downloads/b.mkv",
             "notes.txt",
@@ -69,6 +76,7 @@ mod tests {
                 ".env.1734500000",
                 "compose.yml",
                 "config",
+                "engines",
                 "instakob",
                 "instakob.json"
             ]

@@ -5,6 +5,7 @@
 	import Apps from './Apps.svelte';
 	import Finish from './Finish.svelte';
 	import { mounts } from '../mounts';
+	import { pickedExtras } from '../kobload-extras';
 	import type { Overview } from '../types';
 
 	let overview = $state<Overview | null>(null);
@@ -14,6 +15,7 @@
 	});
 
 	const st = $derived(overview?.state);
+	const inKobload = $derived(st ? pickedExtras(st).filter((e) => e.after) : []);
 </script>
 
 <section class="done">
@@ -42,6 +44,15 @@
 			</ol>
 			<p class="muted">A later version of this setup does both for you.</p>
 		</div>
+
+		{#if inKobload.length}
+			<div class="next">
+				<h2>And in Kobload</h2>
+				<ul>
+					{#each inKobload as e (e.id)}<li><strong>{e.label}</strong>: {e.after}</li>{/each}
+				</ul>
+			</div>
+		{/if}
 
 		<h2>Watch and read everywhere</h2>
 		<Apps player={overview.urls.player} />

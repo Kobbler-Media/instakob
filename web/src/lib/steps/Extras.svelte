@@ -4,6 +4,7 @@
 	import { wizard } from '../wizard.svelte';
 	import type { Ports } from '../types';
 	import { addressProblem, kobblerUrl } from '../address';
+	import { EXTRAS } from '../kobload-extras';
 
 	const a = $derived(wizard.answers!);
 	const host = $derived(wizard.host);
@@ -97,6 +98,25 @@
 			onselect={() => (a.hw_accel = 'nvidia')}
 		/>
 	</div>
+
+	{#if a.setup === 'all-in-one'}
+		<h2>More places to find things</h2>
+		<p class="muted">
+			Kobload works with Prowlarr, SABnzbd, Transmission and debrid services you already have. These run here
+			instead, or as well.
+		</p>
+		<div class="choices" role="group" aria-label="More for Kobload">
+			{#each EXTRAS as e (e.id)}
+				<ChoiceCard
+					multiple
+					selected={a.kobload_extras[e.id]}
+					title={e.label}
+					detail={e.detail}
+					onselect={() => (a.kobload_extras[e.id] = !a.kobload_extras[e.id])}
+				/>
+			{/each}
+		</div>
+	{/if}
 
 	<button class="btn btn-ghost btn-sm toggle" type="button" aria-expanded={showPorts} onclick={() => (showPorts = !showPorts)}>
 		{showPorts ? 'Hide' : 'Show'} network ports

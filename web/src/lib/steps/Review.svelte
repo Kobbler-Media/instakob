@@ -4,9 +4,11 @@
 	import { SECTIONS } from '../sections';
 	import { wizard } from '../wizard.svelte';
 	import { kobblerUrl } from '../address';
+	import { pickedExtras } from '../kobload-extras';
 
 	const a = $derived(wizard.finalAnswers());
 	const using = $derived(SECTIONS.filter((s) => !wizard.off.includes(s.id)).map((s) => s.label));
+	const extras = $derived(pickedExtras(a));
 	let busy = $state(false);
 
 	async function go() {
@@ -50,6 +52,10 @@
 		{#if a.setup === 'all-in-one'}
 			<dt>Downloads</dt>
 			<dd><code>{a.downloads_dir || `${wizard.dir}/downloads`}</code></dd>
+			{#if extras.length}
+				<dt>Also for Kobload</dt>
+				<dd>{extras.map((e) => e.label).join(', ')}</dd>
+			{/if}
 		{/if}
 		<dt>Video conversion</dt>
 		<dd>{accel[a.hw_accel]}</dd>

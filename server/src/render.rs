@@ -1,6 +1,7 @@
 use std::fmt::Write;
 use std::path::Path;
 
+use crate::kobload_extras;
 use crate::state::{HwAccel, InstallState};
 
 pub const PROJECT: &str = "instakob";
@@ -13,8 +14,8 @@ const POSTGRES_IMAGE: &str = "postgres:18.7";
 /// Renders the one compose project for this box. Host paths are written out absolute because
 /// the host's Docker daemon resolves them, not the installer container. Secrets stay as
 /// `${VAR}` references into `.env`. Env var names match the kobbler and kobload repos' own
-/// compose files so their docs keep applying.
-pub fn compose(state: &InstallState, dir: &Path) -> String {
+/// compose files so their docs keep applying. `owner` is the uid and gid the install belongs to.
+pub fn compose(state: &InstallState, dir: &Path, owner: (u32, u32)) -> String {
     let dir_s = dir.display().to_string();
     let p = &state.ports;
     let img = &state.images;
@@ -197,7 +198,7 @@ services:
       ADMIN_PASSWORD: ${{ADMIN_PASSWORD:-}}
       NATS_URL: nats://${{NATS_TOKEN}}@nats:4222
       TZ: ${{TZ}}
-    ports:
+{extras_env}    ports:
       - "{kobload_api}:7080"
     volumes:
       - {downloads_q}
@@ -238,7 +239,9 @@ services:
             kobload_api = p.kobload_api,
             kobload_web = p.kobload_web,
             downloads_q = yq(&format!("{downloads}:/downloads")),
+            extras_env = kobload_extras::api_env(state),
         );
+        y.push_str(&kobload_extras::services(state, dir, owner));
     }
 
     y.push_str("\nvolumes:\n  nats_data:\n  meili_data:\n  kobbler_pg:\n  kobbler_data:\n");
@@ -249,7 +252,7 @@ services:
 }
 
 // Double-quoted YAML scalar. Compose interpolates $ even inside quotes, hence $$.
-fn yq(s: &str) -> String {
+pub fn yq(s: &str) -> String {
     let escaped = s
         .replace('\\', "\\\\")
         .replace('"', "\\\"")
@@ -260,7 +263,14 @@ fn yq(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::state::{Folder, MediaKind, Setup};
+    use crate::state::{Folder, KobloadExtras, MediaKind, Setup};
+
+    const OWNER: (u32, u32) = (1000, 1000);
+    const EXTRAS: KobloadExtras = KobloadExtras {
+        browser_checks: true,
+        usenet: true,
+        torrents: true,
+    };
 
     fn state() -> InstallState {
         let mut s = InstallState::fresh("192.168.1.20".into(), "UTC".into());
@@ -281,7 +291,7 @@ mod tests {
 
     #[test]
     fn all_in_one_runs_kobload_on_the_shared_nats() {
-        let y = compose(&state(), Path::new("/home/me/kobbler"));
+        let y = compose(&state(), Path::new("/home/me/kobbler"), OWNER);
         assert!(y.contains("kobload-api:"));
         assert!(y.contains("KOBLOAD_PUBLIC_URL: http://192.168.1.20:7080"));
         assert_eq!(
@@ -300,13 +310,13 @@ mod tests {
     fn media_only_has_no_kobload() {
         let mut s = state();
         s.setup = Setup::MediaOnly;
-        let y = compose(&s, Path::new("/k"));
+        let y = compose(&s, Path::new("/k"), OWNER);
         assert!(!y.contains("kobload"));
     }
 
     #[test]
     fn folders_mount_under_media_with_quoting() {
-        let y = compose(&state(), Path::new("/k"));
+        let y = compose(&state(), Path::new("/k"), OWNER);
         assert!(y.contains(r#"- "/srv/My Movies:/media/movies:ro""#));
         assert!(y.contains(r#"- "/srv/tv$$weird:/media/tv""#));
         assert!(y.contains(r#"- "/k/config:/config""#));
@@ -316,14 +326,16 @@ mod tests {
     fn hardware_acceleration_variants() {
         let mut s = state();
         s.hw_accel = HwAccel::Dri;
-        assert!(compose(&s, Path::new("/k")).contains("- /dev/dri:/dev/dri"));
+        assert!(compose(&s, Path::new("/k"), OWNER).contains("- /dev/dri:/dev/dri"));
         s.hw_accel = HwAccel::Nvidia;
-        assert!(compose(&s, Path::new("/k")).contains("driver: nvidia"));
+        assert!(compose(&s, Path::new("/k"), OWNER).contains("driver: nvidia"));
     }
 
     #[test]
     fn every_service_carries_the_install_label() {
-        let y = compose(&state(), Path::new("/k"));
+        let mut s = state();
+        s.kobload_extras = EXTRAS;
+        let y = compose(&s, Path::new("/k"), OWNER);
         let services = [
             "nats",
             "meilisearch",
@@ -333,6 +345,9 @@ mod tests {
             "kobload-db",
             "kobload-api",
             "kobload-web",
+            "byparr",
+            "kobload-usenet",
+            "kobload-torrent",
         ];
         assert_eq!(y.matches("labels: *labels").count(), services.len());
     }
@@ -359,7 +374,12 @@ mod tests {
         env.write(&dir.path().join(".env")).unwrap();
         let mut s = state();
         s.hw_accel = HwAccel::Dri;
-        std::fs::write(dir.path().join("compose.yml"), compose(&s, dir.path())).unwrap();
+        s.kobload_extras = EXTRAS;
+        std::fs::write(
+            dir.path().join("compose.yml"),
+            compose(&s, dir.path(), OWNER),
+        )
+        .unwrap();
 
         let out = std::process::Command::new("docker")
             .args(["compose", "--project-directory"])

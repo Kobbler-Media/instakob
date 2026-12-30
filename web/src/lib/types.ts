@@ -18,12 +18,19 @@ export interface Ports {
 	kobload_api: number;
 }
 
+export interface KobloadExtras {
+	browser_checks: boolean;
+	usenet: boolean;
+	torrents: boolean;
+}
+
 export interface InstallState {
 	setup: Setup;
 	admin: { name: string; email: string };
 	folders: Folder[];
 	downloads_dir: string;
 	hw_accel: HwAccel;
+	kobload_extras: KobloadExtras;
 	ports: Ports;
 	images: { registry: string; kobbler_tag: string; kobload_tag: string };
 	timezone: string;

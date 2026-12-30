@@ -10,6 +10,7 @@ use crate::App;
 use crate::docker::{Compose, ServiceStatus};
 use crate::envfile::EnvFile;
 use crate::kobbler_config;
+use crate::kobload_extras;
 use crate::render;
 use crate::state::{self, InstallState, Section};
 
@@ -214,6 +215,7 @@ fn write_files(app: &App, st: &InstallState, once: &Once) -> anyhow::Result<bool
     if st.setup.runs_kobload() {
         created.push(st.downloads_dir(dir));
     }
+    created.extend(kobload_extras::data_dirs(st, dir));
     // Only folders inside the install dir are ours to create; anything else was checked to
     // exist in the folders step.
     created.extend(
@@ -256,7 +258,10 @@ fn write_files(app: &App, st: &InstallState, once: &Once) -> anyhow::Result<bool
     app.give_to_owner(&kobbler_toml);
 
     let compose_path = dir.join("compose.yml");
-    std::fs::write(&compose_path, render::compose(st, dir))?;
+    std::fs::write(
+        &compose_path,
+        render::compose(st, dir, app.owner.unwrap_or((0, 0))),
+    )?;
     app.give_to_owner(&compose_path);
     state::save(dir, st)?;
     app.give_to_owner(&dir.join(state::STATE_FILE));

@@ -9,12 +9,17 @@ pub struct EnvFile {
     entries: Vec<(String, String)>,
 }
 
-pub const SECRETS: [&str; 5] = [
+pub const SECRETS: [&str; 10] = [
     "NATS_TOKEN",
     "MEILI_MASTER_KEY",
     "POSTGRES_PASSWORD",
     "KOBLOAD_POSTGRES_PASSWORD",
     "KOBLOAD_API_KEY",
+    "USENET_CONTROL_KEY",
+    "USENET_STREAM_SECRET",
+    "USENET_METRICS_KEY",
+    "TORRENT_CONTROL_KEY",
+    "TORRENT_STREAM_SECRET",
 ];
 
 impl EnvFile {

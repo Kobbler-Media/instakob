@@ -19,14 +19,16 @@ Needs Linux with Docker and Docker Compose. macOS and Windows aren't supported y
    - your account;
    - where your movies, shows and books live;
    - the address you'll open Kobbler at;
-   - faster video conversion on Intel, AMD or NVIDIA graphics.
+   - faster video conversion on Intel, AMD or NVIDIA graphics;
+   - for Kobload, if you want them: usenet and torrents without other apps, and a browser for
+     sites with Cloudflare checks.
 
    Then it downloads Kobbler (about 2 GB the first time) and shows it starting up.
 3. You land on a "Kobbler is ready" page with links to Kobbler, Kobload, the web player and the
    apps.
 
 Everything lives in one folder, `~/kobbler` by default: `compose.yml`, `.env` with
-generated secrets, `config/`, and `instakob.json` with your answers.
+generated secrets, `config/`, `engines/` if you picked any, and `instakob.json` with your answers.
 
 ## Changing, fixing or removing it
 

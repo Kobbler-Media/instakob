@@ -2,6 +2,7 @@ mod docker;
 mod envfile;
 mod host;
 mod kobbler_config;
+mod kobload_extras;
 mod launch;
 mod render;
 mod routes;

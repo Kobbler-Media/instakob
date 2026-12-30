@@ -4,6 +4,7 @@
 	import { get, post } from '../api';
 	import { wizard } from '../wizard.svelte';
 	import { serviceName, serviceTone } from '../services';
+	import { expectedServices } from '../kobload-extras';
 	import Apps from './Apps.svelte';
 	import Finish from './Finish.svelte';
 	import RemoveDialog from '../ui/RemoveDialog.svelte';
@@ -29,7 +30,7 @@
 	});
 
 	const unhealthy = $derived(overview?.services.filter((s) => serviceTone(s).tone !== 'ok') ?? []);
-	const expected = $derived(overview?.state?.setup === 'all-in-one' ? 8 : 5);
+	const expected = $derived(overview?.state ? expectedServices(overview.state) : 0);
 	const missing = $derived(overview ? overview.services.length < expected : false);
 	const stopped = $derived(!!overview && !overview.services_error && overview.services.length === 0);
 

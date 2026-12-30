@@ -97,6 +97,16 @@ pub enum HwAccel {
     Nvidia,
 }
 
+/// What Kobload can use beside its download client. Left out by default: each is another
+/// download, and the engines need an account of the user's own.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(default)]
+pub struct KobloadExtras {
+    pub browser_checks: bool,
+    pub usenet: bool,
+    pub torrents: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Admin {
     pub name: String,
@@ -166,6 +176,8 @@ pub struct InstallState {
     #[serde(default)]
     pub hw_accel: HwAccel,
     #[serde(default)]
+    pub kobload_extras: KobloadExtras,
+    #[serde(default)]
     pub ports: Ports,
     #[serde(default)]
     pub images: Images,
@@ -191,12 +203,22 @@ impl InstallState {
             folders: Vec::new(),
             downloads_dir: String::new(),
             hw_accel: HwAccel::None,
+            kobload_extras: KobloadExtras::default(),
             ports: Ports::default(),
             images: Images::default(),
             timezone,
             host_ip,
             address: String::new(),
             launched: false,
+        }
+    }
+
+    /// None without Kobload, whatever was picked before.
+    pub fn extras(&self) -> KobloadExtras {
+        if self.setup.runs_kobload() {
+            self.kobload_extras
+        } else {
+            KobloadExtras::default()
         }
     }
 

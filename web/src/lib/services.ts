@@ -9,7 +9,10 @@ const NAMES: Record<string, string> = {
 	web: 'Kobbler website',
 	'kobload-db': 'Kobload database',
 	'kobload-api': 'Kobload',
-	'kobload-web': 'Kobload website'
+	'kobload-web': 'Kobload website',
+	'kobload-usenet': 'Usenet',
+	'kobload-torrent': 'Torrents',
+	byparr: 'Browser checks'
 };
 
 export function serviceName(s: ServiceStatus): string {
