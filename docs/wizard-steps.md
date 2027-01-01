@@ -135,6 +135,8 @@ container path, so a re-run updates rather than duplicates.
 ## 7. Region & Discover
 
 - Region (pre-filled from the browser locale) → `discover_region`.
+- Language of the titles on Home and in Discover (also from the browser locale, with "Any language")
+  → `discover_language`, which is English until it is set.
 - "Which streaming services do you have?" as a logo grid → `discover_streaming_services`. It drives
   the "On your services" rows and tells people when they don't need to download at all.
 - **"Pick a few things you like"**: a poster wall of TMDB trending/popular. The picks go to the
